@@ -32,3 +32,22 @@ const port = process.env.PORT || 3000
 app.listen(port, function () {
   console.log(`Server is running on port ${port}`)
 })
+
+const allowedOrigins = (process.env.ORIGIN || "")
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""))
+  .filter(Boolean)
+
+app.set("trust proxy", 1) // Render sits behind a proxy; needed for secure cookies
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // no origin = server-to-server or direct browser visit, allow it
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true)
+      console.warn(`[CORS] blocked origin: ${origin}`)
+      return callback(null, false)
+    },
+    credentials: true,
+  })
+)
