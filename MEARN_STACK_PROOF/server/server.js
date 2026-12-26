@@ -53,7 +53,8 @@ conntectTodatabase().catch((error) => {
 // --- UPDATED CORS CONFIGURATION ---
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://builderai-1.onrender.com/"
+  "https://builderai-1.onrender.com",
+  "https://builderai-u2od-theta.vercel.app"
 ];
 
 // If you have ORIGIN defined in your .env, add those to the list too
