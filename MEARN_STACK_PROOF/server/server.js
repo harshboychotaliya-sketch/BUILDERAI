@@ -37,23 +37,20 @@
 
 
 
+import "./config/loadEnv.js";
+import express from "express";
+import cors from "cors";
+import cookieparse from "cookie-parser";
+import { conntectTodatabase } from "./config/db.js";
+import Authroute from "./Routes/AuthRoutes.js";
+import projectRouter from "./Routes/ProjectRoutes.js";
 
-
-
-import "./config/loadEnv.js"
-import express from "express"
-import cors from "cors"
-import cookieparse from "cookie-parser"
-import { conntectTodatabase } from "./config/db.js"
-import Authroute from "./Routes/AuthRoutes.js"
-import projectRouter from "./Routes/ProjectRoutes.js"
-
-const app = express()
+const app = express();
 
 // Connect to Database
 conntectTodatabase().catch((error) => {
-  console.error("Database connection failed:", error)
-})
+  console.error("Database connection failed:", error);
+});
 
 // --- CORS CONFIGURATION ---
 const allowedOrigins = [
@@ -73,9 +70,7 @@ if (process.env.ORIGIN) {
 
 app.use(cors({
   origin: function (origin, callback) {
-    // Allow requests with no origin (like mobile apps or curl)
     if (!origin) return callback(null, true);
-    
     const normalizedOrigin = origin.replace(/\/$/, "");
     if (allowedOrigins.includes(normalizedOrigin)) {
       callback(null, true);
@@ -90,22 +85,21 @@ app.use(cors({
 }));
 
 // --- MIDDLEWARES ---
-app.use(express.json())
-app.use(cookieparse())
+app.use(express.json());
+app.use(cookieparse());
 
 // --- ROUTES ---
-app.use("/api/auth", Authroute)
-app.use("/api/projects", projectRouter)
+app.use("/api/auth", Authroute);
+app.use("/api/projects", projectRouter);
 
 app.get("/", (req, res) => {
-  res.send("Server is live")
-})
+  res.send("Server is live");
+});
 
 // --- GLOBAL ERROR HANDLER ---
 app.use((err, req, res, _next) => {
   console.error(`[error] ${err.message}`);
   
-  // Ensure CORS headers are sent even on error responses
   const origin = req.headers.origin;
   if (origin) {
     const normalizedOrigin = origin.replace(/\/$/, "");
@@ -117,15 +111,10 @@ app.use((err, req, res, _next) => {
 
   const statusCode = err.message === 'Not allowed by CORS' ? 403 : 500;
   res.status(statusCode).json({ error: err.message });
-})
+});
 
-const port = process.env.PORT || 3000
+const port = process.env.PORT || 3000;
 
 app.listen(port, function () {
-  console.log(`Server is running on port ${port}`)
-})
-
-  res.status(err.message === 'Not allowed by CORS' ? 403 : 500).json({ 
-    error: err.message 
-  });
+  console.log(`Server is running on port ${port}`);
 });
