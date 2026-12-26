@@ -34,7 +34,28 @@
 // })
 
 
-// --- REFINED CORS CONFIGURATION ---
+
+
+
+
+
+
+import "./config/loadEnv.js"
+import express from "express"
+import cors from "cors"
+import cookieparse from "cookie-parser"
+import { conntectTodatabase } from "./config/db.js"
+import Authroute from "./Routes/AuthRoutes.js"
+import projectRouter from "./Routes/ProjectRoutes.js"
+
+const app = express()
+
+// Connect to Database
+conntectTodatabase().catch((error) => {
+  console.error("Database connection failed:", error)
+})
+
+// --- CORS CONFIGURATION ---
 const allowedOrigins = [
   "http://localhost:5173",
   "https://builderai-1.onrender.com",
@@ -43,19 +64,19 @@ const allowedOrigins = [
 
 if (process.env.ORIGIN) {
   process.env.ORIGIN.split(",").forEach(o => {
-    const trimmed = o.trim().replace(/\/$/, ""); // Remove trailing slashes
-    if (trimmed) allowedOrigins.push(trimmed);
+    const trimmed = o.trim().replace(/\/$/, "");
+    if (trimmed && !allowedOrigins.includes(trimmed)) {
+      allowedOrigins.push(trimmed);
+    }
   });
 }
 
 app.use(cors({
   origin: function (origin, callback) {
-    // Allow server-to-server or mobile requests (no origin)
+    // Allow requests with no origin (like mobile apps or curl)
     if (!origin) return callback(null, true);
     
-    // Normalize origin for comparison
     const normalizedOrigin = origin.replace(/\/$/, "");
-    
     if (allowedOrigins.includes(normalizedOrigin)) {
       callback(null, true);
     } else {
@@ -68,20 +89,41 @@ app.use(cors({
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
-// IMPORTANT: Ensure this is the first middleware after CORS
-app.use(express.json());
-// ... other middlewares
+// --- MIDDLEWARES ---
+app.use(express.json())
+app.use(cookieparse())
 
-// --- UPDATED ERROR HANDLER ---
+// --- ROUTES ---
+app.use("/api/auth", Authroute)
+app.use("/api/projects", projectRouter)
+
+app.get("/", (req, res) => {
+  res.send("Server is live")
+})
+
+// --- GLOBAL ERROR HANDLER ---
 app.use((err, req, res, _next) => {
-  console.log(`[error] ${err.message}`);
+  console.error(`[error] ${err.message}`);
   
-  // Explicitly set CORS headers for error responses so the frontend can read them
+  // Ensure CORS headers are sent even on error responses
   const origin = req.headers.origin;
-  if (origin && allowedOrigins.includes(origin.replace(/\/$/, ""))) {
-    res.header("Access-Control-Allow-Origin", origin);
-    res.header("Access-Control-Allow-Credentials", "true");
+  if (origin) {
+    const normalizedOrigin = origin.replace(/\/$/, "");
+    if (allowedOrigins.includes(normalizedOrigin)) {
+      res.header("Access-Control-Allow-Origin", origin);
+      res.header("Access-Control-Allow-Credentials", "true");
+    }
   }
+
+  const statusCode = err.message === 'Not allowed by CORS' ? 403 : 500;
+  res.status(statusCode).json({ error: err.message });
+})
+
+const port = process.env.PORT || 3000
+
+app.listen(port, function () {
+  console.log(`Server is running on port ${port}`)
+})
 
   res.status(err.message === 'Not allowed by CORS' ? 403 : 500).json({ 
     error: err.message 
